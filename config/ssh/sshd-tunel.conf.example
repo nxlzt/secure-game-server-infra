@@ -1,0 +1,7 @@
+# Ruta: /etc/ssh/sshd_config.d/10-tunel.conf
+# SSH solo responde dentro del túnel y solo para el nodo de control.
+ListenAddress 10.200.0.1
+AllowUsers <USUARIO>@10.200.0.2
+PubkeyAuthentication yes
+# Recomendado si aún no está aplicado:
+# PasswordAuthentication no

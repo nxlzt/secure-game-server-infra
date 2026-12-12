@@ -1,0 +1,34 @@
+# Reglas de ejemplo. Watchdog es la que alimenta el latido externo.
+groups:
+  - name: base
+    rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+        annotations:
+          summary: "Alerta siempre activa. Si deja de llegar al servicio externo, el monitoreo cayó."
+
+      - alert: NodoCaido
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "El nodo {{ $labels.nodo }} no responde"
+
+      - alert: MemoriaAlta
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso de memoria superior al 85 % en {{ $labels.nodo }}"
+
+      - alert: DiscoPorLlenarse
+        expr: node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"} < 0.15
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Menos del 15 % de espacio libre en {{ $labels.nodo }}"

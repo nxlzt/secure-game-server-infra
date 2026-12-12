@@ -1,0 +1,43 @@
+[Unit]
+Description=Servidor Bedrock dedicado
+
+[Container]
+Image=docker.io/itzg/minecraft-bedrock-server:latest
+ContainerName=bedrock
+# Se inicia directamente con el usuario destino. No usar UID/GID en el entorno:
+# el entrypoint intentaría cambiar de usuario y NoNewPrivileges lo impide.
+User=1000
+Group=1000
+Environment=EULA=TRUE
+Environment=SERVER_NAME=Bedrock
+Environment=GAMEMODE=survival
+Environment=DIFFICULTY=normal
+Environment=MAX_PLAYERS=10
+Environment=VIEW_DISTANCE=10
+Environment=TICK_DISTANCE=4
+Environment=MAX_THREADS=2
+Environment=PLAYER_IDLE_TIMEOUT=30
+Environment=TRANSPORT=nethernet
+Environment=SERVER_UDP_PORTS=19132
+Environment=ALLOW_LIST=true
+PublishPort=10.200.0.1:19132:19132/tcp
+PublishPort=10.200.0.1:19132:19132/udp
+Volume=/srv/minecraft/bedrock:/data:Z
+NoNewPrivileges=true
+DropCapability=ALL
+PidsLimit=512
+Ulimit=nofile=65536:65536
+
+PodmanArgs=--memory=2560m
+PodmanArgs=--memory-swap=2560m
+PodmanArgs=--cpus=2
+PodmanArgs=--cpu-shares=768
+
+[Service]
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=300
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

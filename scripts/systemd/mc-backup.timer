@@ -1,0 +1,12 @@
+# Ruta: ~/.config/systemd/user/mc-backup.timer
+# Requiere linger activo para el usuario: loginctl enable-linger <USUARIO>
+[Unit]
+Description=Respaldo diario de los servidores de juego
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+# Si el nodo estaba apagado a esa hora, se ejecuta al arrancar
+Persistent=true
+
+[Install]
+WantedBy=timers.target

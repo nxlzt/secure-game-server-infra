@@ -1,0 +1,26 @@
+route:
+  receiver: chat
+  group_by: ['alertname', 'nodo']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # El Watchdog va al servicio externo de latido, con repetición corta
+    - matchers:
+        - alertname="Watchdog"
+      receiver: latido
+      group_by: ['alertname']
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m
+
+receivers:
+  - name: chat
+    discord_configs:
+      - webhook_url_file: /run/secrets/alertmanager_chat_webhook
+        send_resolved: true
+  - name: latido
+    webhook_configs:
+      - url_file: /run/secrets/healthchecks_ping_url
+        # Un aviso de resuelto se leería como señal de vida justo cuando algo falla
+        send_resolved: false

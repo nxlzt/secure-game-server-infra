@@ -1,0 +1,9 @@
+# Ruta: /etc/crowdsec/parsers/s02-enrich/mc-whitelist.yaml
+# Evita que las IP de administración se bloqueen a sí mismas.
+# Debe actualizarse cuando cambie la IP pública del sitio (ver runbooks/cambio-de-ip-publica.md).
+name: local/mc-whitelist
+description: "IP de administración que nunca se bloquean"
+whitelist:
+  reason: "administración"
+  ip:
+    - "<IP_PUBLICA_ADMIN>"

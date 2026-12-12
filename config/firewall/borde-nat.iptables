@@ -1,0 +1,14 @@
+# Bedrock y Geyser UDP se reenvían sin terminar la conexión en el borde.
+# Java y Geyser TCP pasan por HAProxy (ver config/haproxy/haproxy.cfg).
+# Carga: iptables-restore --noflush < borde-nat.iptables   (adaptar al gestor de reglas del nodo)
+*nat
+:PREROUTING ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+-F PREROUTING
+-F POSTROUTING
+-A PREROUTING -i <IF_PUBLICA> -p tcp --dport 19132 -j DNAT --to-destination 10.200.0.1:19132
+-A PREROUTING -i <IF_PUBLICA> -p udp --dport 19132 -j DNAT --to-destination 10.200.0.1:19132
+-A PREROUTING -i <IF_PUBLICA> -p udp --dport 19134 -j DNAT --to-destination 10.200.0.1:19134
+-A POSTROUTING -o wg0 -d 10.200.0.1 -p tcp -m multiport --dports 19132 -j MASQUERADE
+-A POSTROUTING -o wg0 -d 10.200.0.1 -p udp -m multiport --dports 19132,19134 -j MASQUERADE
+COMMIT

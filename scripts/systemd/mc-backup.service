@@ -1,0 +1,7 @@
+# Ruta: ~/.config/systemd/user/mc-backup.service
+[Unit]
+Description=Respaldo cifrado de los servidores de juego
+
+[Service]
+Type=oneshot
+ExecStart=%h/bin/mc-backup-run.sh

@@ -1,0 +1,16 @@
+# Ruta: ~/.ssh/config en el nodo de control
+Host servidor
+    HostName 10.200.0.1
+    User <USUARIO>
+Host almacenamiento
+    HostName 10.200.0.3
+    User <USUARIO>
+Host borde
+    HostName 10.200.0.4
+    User <USUARIO>
+
+Host *
+    IdentitiesOnly yes
+    IdentityFile ~/.ssh/<NOMBRE_LLAVE>
+    AddKeysToAgent yes
+    ServerAliveInterval 30

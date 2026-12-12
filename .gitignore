@@ -1,0 +1,13 @@
+# Secretos y material sensible: nunca se versionan
+*.key
+*.pem
+id_*
+.env
+.env.*
+*.tgz
+*.bak
+wg0.conf
+password
+hc-url
+authorized_keys
+known_hosts

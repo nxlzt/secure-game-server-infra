@@ -1,0 +1,5 @@
+# Ruta: /etc/systemd/system/ssh.service.d/wireguard.conf (el nombre de la unidad puede ser sshd.service)
+# El servicio SSH debe iniciar después de que exista la dirección del túnel.
+[Unit]
+After=wg-quick@wg0.service
+Wants=wg-quick@wg0.service

@@ -1,0 +1,5 @@
+# Llave de administración: solo vale si la conexión llega desde el nodo de control, por el túnel.
+from="10.200.0.2" ssh-ed25519 AAAA<CLAVE_PUBLICA_CONTROL> control
+
+# Llave de respaldos, en el nodo de almacenamiento: solo SFTP y solo desde el servidor.
+restrict,command="internal-sftp",from="10.200.0.1" ssh-ed25519 AAAA<CLAVE_PUBLICA_RESPALDOS> respaldos

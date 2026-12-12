@@ -1,0 +1,151 @@
+---
+# Prepara el nodo servidor para ejecutar contenedores sin privilegios con Quadlet.
+# Se ejecuta desde el nodo de control, por el túnel WireGuard.
+- name: Preparar el nodo servidor
+  hosts: servidor
+  become: true
+
+  vars:
+    service_user: mcsvc
+    service_uid: 1001
+    data_dir: /srv/minecraft
+    quadlet_dir: "/etc/containers/systemd/users/{{ service_uid }}"
+    tunnel_server: 10.200.0.1
+    tunnel_control: 10.200.0.2
+    tunnel_storage: 10.200.0.3
+    tunnel_edge: 10.200.0.4
+    lan_control: "<IP_LAN_CONTROL>"
+    lan_storage: "<IP_LAN_ALMACENAMIENTO>"
+
+  tasks:
+    - name: Instalar paquetes necesarios
+      ansible.builtin.package:
+        name:
+          - podman
+          - systemd-container
+          - ufw
+        state: present
+
+    - name: Crear el usuario de servicio sin contraseña ni shell de login
+      ansible.builtin.user:
+        name: "{{ service_user }}"
+        uid: "{{ service_uid }}"
+        create_home: true
+        shell: /usr/sbin/nologin
+        password_lock: true
+
+    - name: Comprobar que el usuario tiene rangos de subuid y subgid
+      ansible.builtin.shell: "grep -q '^{{ service_user }}:' /etc/subuid && grep -q '^{{ service_user }}:' /etc/subgid"
+      changed_when: false
+
+    - name: Mantener activos los servicios del usuario sin sesión abierta
+      ansible.builtin.command: "loginctl enable-linger {{ service_user }}"
+      args:
+        creates: "/var/lib/systemd/linger/{{ service_user }}"
+
+    - name: Crear el directorio de datos
+      ansible.builtin.file:
+        path: "{{ data_dir }}"
+        state: directory
+        owner: "{{ service_user }}"
+        group: "{{ service_user }}"
+        mode: "0700"
+
+    - name: Crear el directorio de quadlets del usuario
+      ansible.builtin.file:
+        path: "{{ quadlet_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Instalar los quadlets como root, para que el usuario no pueda modificarlos
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../config/quadlets/"
+        dest: "{{ quadlet_dir }}/"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Crear el directorio del ajuste de arranque
+      ansible.builtin.file:
+        path: "/etc/systemd/system/user@{{ service_uid }}.service.d"
+        state: directory
+        mode: "0755"
+
+    - name: El gestor de usuario inicia después de WireGuard
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/user@{{ service_uid }}.service.d/wireguard.conf"
+        mode: "0644"
+        content: |
+          [Unit]
+          After=wg-quick@wg0.service network-online.target
+          Wants=wg-quick@wg0.service network-online.target
+      notify: Recargar systemd
+
+    # El acceso administrativo se permite antes de activar el firewall
+    - name: Permitir SSH solo desde el control, por el túnel
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: wg0
+        from_ip: "{{ tunnel_control }}"
+        to_port: "22"
+        proto: tcp
+        comment: ssh-control
+
+    - name: Permitir WireGuard desde la red local de los otros nodos
+      community.general.ufw:
+        rule: allow
+        from_ip: "{{ item }}"
+        to_port: "51820"
+        proto: udp
+      loop:
+        - "{{ lan_control }}"
+        - "{{ lan_storage }}"
+
+    - name: Permitir los puertos del juego solo desde el borde, por el túnel
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: wg0
+        from_ip: "{{ tunnel_edge }}"
+        to_ip: "{{ tunnel_server }}"
+        to_port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+        comment: "{{ item.comment }}"
+      loop:
+        - { port: "25565", proto: tcp, comment: mc-java }
+        - { port: "19132", proto: tcp, comment: mc-bedrock-tcp }
+        - { port: "19132", proto: udp, comment: mc-bedrock-udp }
+        - { port: "19134", proto: tcp, comment: mc-geyser-tcp }
+        - { port: "19134", proto: udp, comment: mc-geyser-udp }
+
+    - name: Permitir métricas solo desde el nodo de monitoreo
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: wg0
+        from_ip: "{{ tunnel_storage }}"
+        to_port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "9100"
+        - "9882"
+
+    - name: Política por defecto y activación del firewall
+      community.general.ufw:
+        state: enabled
+        default: deny
+        direction: incoming
+        logging: low
+
+    - name: El firewall debe iniciar con el sistema
+      ansible.builtin.systemd:
+        name: ufw
+        enabled: true
+
+  handlers:
+    - name: Recargar systemd
+      ansible.builtin.systemd:
+        daemon_reload: true

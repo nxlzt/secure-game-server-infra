@@ -1,0 +1,26 @@
+# Ejemplo para el nodo servidor (10.200.0.1). Los demás nodos siguen el mismo patrón.
+# Ruta real: /etc/wireguard/wg0.conf, propietario root, modo 0600.
+
+[Interface]
+Address = 10.200.0.1/24
+ListenPort = 51820
+PrivateKey = <CLAVE_PRIVADA_SERVIDOR>
+
+[Peer]
+# control
+PublicKey = <CLAVE_PUBLICA_CONTROL>
+AllowedIPs = 10.200.0.2/32
+Endpoint = <IP_LAN_CONTROL>:51820
+
+[Peer]
+# almacenamiento y monitoreo
+PublicKey = <CLAVE_PUBLICA_ALMACENAMIENTO>
+AllowedIPs = 10.200.0.3/32
+Endpoint = <IP_LAN_ALMACENAMIENTO>:51820
+
+[Peer]
+# borde (nube)
+PublicKey = <CLAVE_PUBLICA_BORDE>
+AllowedIPs = 10.200.0.4/32
+Endpoint = <IP_PUBLICA_BORDE>:51820
+PersistentKeepalive = 25

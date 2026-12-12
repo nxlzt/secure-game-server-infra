@@ -1,0 +1,24 @@
+[Unit]
+Description=Alertmanager (alertas)
+After=prometheus.service
+
+[Container]
+Image=quay.io/prometheus/alertmanager:v0.34.2
+ContainerName=alertmanager
+Network=monitoring.network
+PublishPort=127.0.0.1:9093:9093
+Volume=/home/<USUARIO_MONITOREO>/alertmanager/config:/etc/alertmanager:ro
+Volume=/home/<USUARIO_MONITOREO>/alertmanager/data:/alertmanager:U
+Secret=alertmanager_chat_webhook,type=mount,uid=65534,gid=65534,mode=0400
+Secret=healthchecks_ping_url,type=mount,uid=65534,gid=65534,mode=0400
+Exec=--config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager --cluster.listen-address=
+PodmanArgs=--memory=128m
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
